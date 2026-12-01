@@ -51,12 +51,23 @@ cargo build --release
 This produces a stripped release binary at `target/release/snakewave`
 (~9.6 MB). The release profile uses thin LTO and `codegen-units = 1`.
 
-For a packaged artifact (binary + README + license texts in a tarball):
+For packaged artifacts (binary + README + license texts):
 
 ```sh
-scripts/package.sh
-# → dist/snakewave-<version>-linux-<arch>.tar.gz
+scripts/package.sh linux     # → dist/snakewave-<version>-linux-<arch>.tar.gz
+scripts/package.sh windows   # → dist/snakewave-<version>-windows-<arch>.zip
 ```
+
+### Releasing
+
+Releases are built and published by CI (`.github/workflows/release.yml`)
+when a `v*` tag is pushed. To cut a release:
+
+1. Bump `version` in `crates/snakewave/Cargo.toml`.
+2. Merge to the default branch.
+3. `git tag v<version> && git push origin v<version>` — CI builds both
+   artifacts and creates the GitHub release. The workflow enforces that
+   the tag equals the Cargo.toml version (failing the build otherwise).
 
 ### Windows (native build)
 

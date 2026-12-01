@@ -1,0 +1,90 @@
+# Copyright © 2026 Snakewave Contributors
+# SPDX-License-Identifier: MIT OR Apache-2.0
+
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux
+          - name: windows
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Check the tag matches Cargo.toml version
+        shell: bash
+        run: |
+          version=$(sed -n 's/^version = "\([^"]*\)"/\1/p' crates/snakewave/Cargo.toml | head -1)
+          tag="${GITHUB_REF_NAME}"
+          if [ "v${version}" != "${tag}" ]; then
+            echo "::error::Tag '${tag}' does not match Cargo.toml version 'v${version}'"
+            exit 1
+          fi
+          echo "Tag '${tag}' matches Cargo.toml version ${version}"
+
+      - name: Cache Cargo dependencies
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ matrix.name }}-cargo-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Install Linux dependencies
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libfontconfig1-dev libgl1-mesa-dev libwayland-dev libxkbcommon-dev
+
+      - name: Install Windows cross-compiler
+        if: matrix.name == 'windows'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y g++-mingw-w64-x86-64 zip
+
+      - name: Add Windows target
+        if: matrix.name == 'windows'
+        run: rustup target add x86_64-pc-windows-gnu
+
+      - name: Build and package
+        run: scripts/package.sh ${{ matrix.name }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: snakewave-${{ matrix.name }}-x86_64
+          path: dist/snakewave-*-${{ matrix.name }}-x86_64.*
+          retention-days: 1
+
+  release:
+    name: Create release
+    needs: build
+    runs-on: ubuntu-26.04
+
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v7
+
+      - name: Create GitHub release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            snakewave-linux-x86_64/snakewave-*-linux-x86_64.tar.gz
+            snakewave-windows-x86_64/snakewave-*-windows-x86_64.zip
