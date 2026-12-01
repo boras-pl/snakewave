@@ -70,11 +70,12 @@ when a `v*` tag is pushed. To cut a release:
    the tag equals the Cargo.toml version (failing the build otherwise).
 
 For each artifact, CI also generates a SHA-256 checksum of the executable
-(`snakewave-*-<os>-x86_64.*.sha256`) and attaches it to the release. Verify a
-download with:
+(`snakewave.sha256` for Linux, `snakewave.exe.sha256` for Windows) and
+attaches it to the release. Verify a download with:
 
 ```sh
-sha256sum -c snakewave-<version>-linux-x86_64.tar.gz.sha256
+sha256sum -c snakewave.sha256      # next to the extracted executable
+sha256sum -c snakewave.exe.sha256
 ```
 
 (the `.sha256` file contains `<hash>  <executable-name>` — run it next to the
