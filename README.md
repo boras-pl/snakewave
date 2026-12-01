@@ -69,6 +69,17 @@ when a `v*` tag is pushed. To cut a release:
    artifacts and creates the GitHub release. The workflow enforces that
    the tag equals the Cargo.toml version (failing the build otherwise).
 
+For each artifact, CI also generates a SHA-256 checksum of the executable
+(`snakewave-*-<os>-x86_64.*.sha256`) and attaches it to the release. Verify a
+download with:
+
+```sh
+sha256sum -c snakewave-<version>-linux-x86_64.tar.gz.sha256
+```
+
+(the `.sha256` file contains `<hash>  <executable-name>` — run it next to the
+extracted executable, or compare the hash by hand.)
+
 ### Windows (native build)
 
 On a machine with Windows, nothing special is needed:
@@ -108,6 +119,104 @@ Requirements: the rustup target above, plus a working
 `x86_64-w64-mingw32-gcc` cross-compiler on the host (the
 [`.cargo/config.toml`](.cargo/config.toml) wires the linker). The
 generated `.exe` is compile-verified only — it has not been run on Windows.
+
+## Windows: blocked by Smart App Control / SmartScreen
+
+Windows may refuse to start a freshly built `snakewave.exe` with a message
+along the lines of:
+
+> "Smart App Control has blocked this app"
+
+This is expected for an unsigned, low-reputation project: Microsoft's
+reputation system does not trust code with no publisher certificate. The
+message does **not** mean the app is harmful — it means the Windows binary
+is not signed by a recognized publisher, so it is not trusted on a fresh
+machine.
+
+There are exactly two temporary options:
+
+1. **Build from source (safest)** — clone the repository and run
+   `cargo build --release` (or `scripts/package.sh windows`). You then trust
+   exactly the code you compiled yourself — nothing else needs to be trusted.
+2. **Developer self-signing (not recommended)** — sign the `.exe` with your own
+   certificate. This can help on your own machine, but it is **not a fix**: a
+   self-signed certificate does not grant the Microsoft reputation the app
+   needs, and on other machines — and on fresh Windows installations — the app
+   is still treated as untrusted (or blocked). Use it at your own risk.
+
+The reliable options are building from source or having a **CA-issued Code
+Signing certificate** from a trusted issuer. Do **not** rely on signing a
+downloaded `.exe` and do **not** run random executable files from the internet —
+downloading and running unknown `.exe` files is how malicious code gets on
+machines. Only run executables you built yourself or that carry a publisher
+certificate from a trusted issuer.
+
+### Developer signing (not recommended)
+
+If you choose to self-sign, the minimum needed is a signing certificate and a
+`signtool.exe`. This is a workaround for your own machine, not a supported way
+to distribute the app — do not rely on it, and do not treat it as a substitute
+for building from source or obtaining a CA-issued certificate.
+
+**1. Get `signtool.exe`.** The full Windows SDK installer is overkill. Instead:
+
+- during the Windows SDK install, select **only** **Windows SDK Signing Tools
+  for Desktop Apps** (deselect headers, libraries, debuggers and other modules);
+- or install the `Microsoft.Windows.SDK.BuildTools` NuGet package (CI/CD-friendly);
+- or check whether it is already on the disk — it may sit in
+  `C:\Program Files (x86)\Windows Kits\10\bin\...` — find it with
+  `where /R "C:\Program Files (x86)\Windows Kits" signtool.exe`;
+- or use a third-party Authenticode tool such as `osslsigncode` (on Windows,
+  native `SignTool` remains the standard).
+
+Verify it with `signtool.exe /?` from the `bin` directory of the appropriate
+version and architecture (e.g.
+`C:\Program Files (x86)\Windows Kits\10\bin\10.0.xxxxx.0\x64\signtool.exe`).
+
+**2. Get or create a signing certificate** (the certificate must carry the
+private key).
+
+- For your own machine / tests, create a self-signed test certificate in
+  PowerShell (as administrator):
+
+  ```powershell
+  New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=TestSigner" -CertStoreLocation Cert:\CurrentUser\My
+  ```
+
+  Verify it appeared with its thumbprint:
+
+  ```powershell
+  Get-ChildItem Cert:\CurrentUser\My -CodeSigningCert
+  ```
+
+  A self-signed certificate only works on your own machine after it has been
+  added to the trusted store — systems on other computers still treat it as
+  untrusted.
+- For other users, you need a **Code Signing** certificate issued by a trusted
+  Certificate Authority — covering other machines is what the CA does for you;
+  a self-signed certificate does not.
+
+**3. Sign the `.exe` with SHA-256 and a timestamp** (cmd):
+
+```cmd
+signtool.exe sign /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /a "C:\path\to\snakewave.exe"
+```
+
+- With a `.pfx` certificate file, use `/f file.pfx` (optionally `/p password`)
+  instead of `/a`.
+- Keep `/td` **after** `/tr` — the timestamp request must precede the hash
+  algorithm selection.
+- Success looks like a `Successfully signed` message with no timestamp error.
+
+**4. Verify the signature**:
+
+```cmd
+signtool.exe verify /pa /v "C:\path\to\snakewave.exe"
+```
+
+The verification section should report the signature details and the result of
+the check (with a self-signed certificate, make sure it lives in the trusted
+store on the machine you are verifying).
 
 ## Run
 
