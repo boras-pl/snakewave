@@ -1,0 +1,7 @@
+# Cross-compilation to Windows (from Linux x86_64).
+#
+# Requires mingw-w64 for x86_64 (e.g. `x86_64-w64-mingw32-gcc`) on the host.
+# No custom target/linker wiring is needed beyond this — cargo picks up the
+# correct toolchain components automatically.
+[target.x86_64-pc-windows-gnu]
+linker = "x86_64-w64-mingw32-gcc"

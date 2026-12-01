@@ -50,12 +50,53 @@ cargo build --release
 
 This produces a stripped release binary at `target/release/snakewave`
 (~9.6 MB). The release profile uses thin LTO and `codegen-units = 1`.
-For a packaged artifact (binary + this README in a tarball):
+
+For a packaged artifact (binary + README + license texts in a tarball):
 
 ```sh
 scripts/package.sh
 # → dist/snakewave-<version>-linux-<arch>.tar.gz
 ```
+
+### Windows (native build)
+
+On a machine with Windows, nothing special is needed:
+
+```sh
+cargo build --release
+# → target/release/snakewave.exe
+```
+
+You need two things:
+
+- Rust via [rustup](https://rustup.rs/) — the
+  [`rust-toolchain.toml`](rust-toolchain.toml) pins the toolchain
+  (1.100.0), which rustup installs automatically.
+- The MSVC linker — install Visual Studio Build Tools with the **C++**
+  workload (or a full Visual Studio with the C++ workload). The default
+  Windows target (`x86_64-pc-windows-msvc`) links with `link.exe` from
+  MSVC. A pure-Rust toolchain without Build Tools will compile but fail
+  at link time.
+
+The [`.cargo/config.toml`](.cargo/config.toml) linker setting only applies
+to the cross-compiled `x86_64-pc-windows-gnu` target below and is ignored
+on a native Windows build.
+
+### Windows (cross-compiled from Linux)
+
+Windows binaries are also cross-compiled from Linux for
+`x86_64-pc-windows-gnu` using mingw-w64:
+
+```sh
+rustup target add x86_64-pc-windows-gnu   # one-time
+cargo build --release --target x86_64-pc-windows-gnu
+# → target/x86_64-pc-windows-gnu/release/snakewave.exe
+```
+
+Requirements: the rustup target above, plus a working
+`x86_64-w64-mingw32-gcc` cross-compiler on the host (the
+[`.cargo/config.toml`](.cargo/config.toml) wires the linker). The
+generated `.exe` is compile-verified only — it has not been run on Windows.
 
 ## Run
 
@@ -114,7 +155,11 @@ are testable in isolation; `snakewave` owns everything platform-specific.
 
 ## Known limitations
 
-- Linux builds are verified; other platforms are untested.
+- Linux builds are verified by running the game.
+- Windows: native build is covered by `cargo check` only (the native-exe
+  link and run have not been executed here); cross-compiled
+  `x86_64-pc-windows-gnu` binaries are compile-verified (built and inspected,
+  not run). Other platforms are untested.
 - No CI or installer packaging is included — the build is a plain
   `cargo build --release` plus the tarball script above.
 - High-DPI displays are unverified — the layout is internally consistent
