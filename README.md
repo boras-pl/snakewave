@@ -182,6 +182,16 @@ are testable in isolation; `snakewave` owns everything platform-specific.
 - High-DPI displays are unverified — the layout is internally consistent
   (physical pixels), but it has only been tested on a 1× display.
 
+## Credits
+
+Snakewave was created with the assistance of the model behind
+[inkling-2-mini](https://thinkingmachines.ai/news/inkling-2-mini/), running on
+[basalt.jgulfo.com](https://basalt.jgulfo.com/), on the following hardware:
+
+- **GPU** — GeForce RTX 5060 Ti, 16 GB VRAM
+- **CPU** — i5 12600K
+- **RAM** — 32 GB DDR4
+
 ## License
 
 Snakewave is dual-licensed under either
