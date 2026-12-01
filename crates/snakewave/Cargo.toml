@@ -1,0 +1,9 @@
+[package]
+name = "snakewave"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+game_core = { path = "../game_core" }
+ggez = { version = "0.10.0", default-features = false }

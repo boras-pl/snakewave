@@ -1,0 +1,8 @@
+[package]
+name = "game_core"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+# Headless by design: no ggez, no filesystem, no clock. tick(dt_ms) is pure logic.
+[dependencies]

@@ -1,0 +1,9 @@
+[workspace]
+resolver = "3"
+members = ["crates/game_core", "crates/snakewave"]
+
+[profile.release]
+# Optimized, reproducible release build.
+lto = "thin"
+codegen-units = 1
+strip = true
