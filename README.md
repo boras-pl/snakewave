@@ -171,8 +171,9 @@ are testable in isolation; `snakewave` owns everything platform-specific.
   link and run have not been executed here); cross-compiled
   `x86_64-pc-windows-gnu` binaries are compile-verified (built and inspected,
   not run). Other platforms are untested.
-- No CI or installer packaging is included — the build is a plain
-  `cargo build --release` plus the tarball script above.
+- No installer packaging is included — the build is a plain
+  `cargo build --release` plus the tarball/zip script above. (CI does build
+  and publish release artifacts on tags — see the Releasing section.)
 - High-DPI displays are unverified — the layout is internally consistent
   (physical pixels), but it has only been tested on a 1× display.
 
