@@ -133,15 +133,20 @@ On the ready screen, arrows/WASD auto-start the game.
 
 ## Configuration
 
-The only runtime file is the best score, written to
-**`~/.config/snakewave/best.json`** (JSON, atomic write via temp file + rename).
+The only runtime file is the best score (JSON, atomic write via temp file + rename):
+
+- Windows: **`%APPDATA%\snakewave\best.json`** (falling back to
+  `%USERPROFILE%\AppData\Roaming\snakewave\best.json`)
+- Linux/macOS: **`~/.config/snakewave/best.json`**
+
 Reads are tolerant — a missing or invalid file yields `0`, and the game keeps
-running either way. No other configuration is required.
+running either way (persistence is skipped when no config directory can be
+resolved). No other configuration is required.
 
 ## Development
 
 ```sh
-cargo test --workspace      # 41 tests (game_core + snakewave)
+cargo test --workspace      # 46 tests (game_core + snakewave)
 cargo clippy --all-targets  # 0 warnings
 cargo fmt --check           # clean
 ```
